@@ -87,7 +87,8 @@ def free_balance(account, asset):
 
 def market_rules(info):
     symbols = info.get("symbols", []) if isinstance(info, dict) else info
-    market = next((x for x in symbols if x.get("tabdealSymbol") == SYMBOL or x.get("symbol") == SYMBOL), None)
+    normalize = lambda value: str(value or "").upper().replace("_", "").replace("-", "")
+    market = next((x for x in symbols if normalize(x.get("tabdealSymbol")) == normalize(SYMBOL) or normalize(x.get("symbol")) == normalize(SYMBOL)), None)
     if not market:
         raise RuntimeError(f"{SYMBOL} was not found in Spot exchangeInfo")
     if market.get("status") not in (None, "TRADING"):
@@ -126,7 +127,7 @@ def main():
     if not key_present or not secret_present:
         raise RuntimeError("Add TABDEAL_API_KEY and TABDEAL_API_SECRET as GitHub Actions secrets. Never put them in code.")
 
-    info = public_get("/r/api/v1/exchangeInfo?tabdealSymbol=" + urllib.parse.quote(SYMBOL))
+    info = public_get("/r/api/v1/exchangeInfo")
     step, min_qty = market_rules(info)
     book = public_get("/r/api/v1/depth?tabdealSymbol=" + urllib.parse.quote(SYMBOL) + "&limit=5")
     bids, asks = book.get("bids", []), book.get("asks", [])
